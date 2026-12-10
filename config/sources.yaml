@@ -1,0 +1,195 @@
+# Configuração das fontes de dados.
+#
+# Regras de coleta aplicadas a TODAS as fontes (carnparts/http.py):
+#   * respeita robots.txt (respect_robots: true)
+#   * limite de requisições por domínio (min_interval_s)
+#   * cache local em data/cache (evita repetir downloads)
+#   * User-Agent identificável (defina CARNPARTS_CONTACT com um e-mail/URL de contato)
+# Verifique os Termos de Uso de cada site antes de habilitar uma fonte.
+
+http:
+  user_agent: "CarNPartsBot/1.0 (+https://github.com/SEU_USUARIO/CAR_N_PARTS; pesquisa de precos)"
+  timeout_s: 30
+  min_interval_s: 1.5        # intervalo mínimo entre requisições ao mesmo domínio
+  max_retries: 3
+  respect_robots: true
+  cache_dir: data/cache
+  cache_ttl_hours: 20
+
+database: data/carnparts.sqlite
+
+# --------------------------------------------------------------------------
+# Tabela FIPE (referência oficial de preço médio de mercado)
+# --------------------------------------------------------------------------
+fipe:
+  enabled: true
+  backend: oficial            # "oficial" (veiculos.fipe.org.br) ou "parallelum" (API comunitária, 500 req/dia)
+  parallelum_token_env: FIPE_PARALLELUM_TOKEN
+  years_back: 8               # anos-modelo a coletar (do atual para trás)
+  include_zero_km: true       # FIPE ano 32000 = 0 km
+  brands: [Chevrolet, Volkswagen, Fiat, Toyota, Hyundai, Honda, Jeep, Renault, Nissan, Ford,
+           Peugeot, Citroën, BYD, GWM, Caoa Chery, Mitsubishi, Kia, BMW, Mercedes-Benz, Audi,
+           Volvo, RAM, Land Rover]
+  max_models_per_brand: 400   # nomes de modelo/versão FIPE por marca (após filtro pelos modelos do catálogo)
+  max_requests_per_run: 3000  # orçamento de requisições por execução (coleta é incremental)
+  only_catalog_models: true   # coleta só versões cujos modelos existem no catálogo 0 km
+  min_interval_s: 0.6
+
+# --------------------------------------------------------------------------
+# Preço sugerido pelas fabricantes + ficha técnica + equipamentos (0 km)
+# --------------------------------------------------------------------------
+icarros_catalogo:
+  enabled: true
+  base_url: https://www.icarros.com.br
+  brands: [chevrolet, volkswagen, fiat, toyota, hyundai, honda, jeep, renault, nissan, ford,
+           peugeot, citroen, byd, gwm, caoa-chery, mitsubishi, kia, bmw, mercedes-benz, audi,
+           volvo, ram, land-rover]
+  max_models_per_brand: 40
+  max_versions_per_model: 30
+
+# Páginas de preço das próprias montadoras (extração por seletores CSS configuráveis).
+# Cada site muda com frequência: mantenha os seletores atualizados.
+fabricantes:
+  enabled: false
+  sites: []
+  #  - brand: Volkswagen
+  #    url: https://www.vw.com.br/pt/carros.html
+  #    item: ".model-card"
+  #    model: ".model-card__title"
+  #    price: ".model-card__price"
+
+# --------------------------------------------------------------------------
+# Anúncios de veículos novos e usados (concessionárias, revendas e particulares)
+# --------------------------------------------------------------------------
+mercadolivre:
+  # API oficial: exige token OAuth (https://developers.mercadolivre.com.br).
+  enabled: true
+  token_env: MELI_ACCESS_TOKEN
+  category: MLB1744           # Carros e Caminhonetes
+  max_items: 4000
+  queries: []                 # vazio = busca por marca (lista de fipe.brands)
+
+# Marketplaces com dados estruturados nas páginas de busca (ver carnparts/sources/marketplaces.py).
+# Só caminhos permitidos no robots.txt; uma busca por modelo do catálogo 0 km + modelos_extra.
+marketplaces:
+  enabled: true
+  min_interval_s: 1.5
+  sites:
+    napista:
+      enabled: true
+      anos: [2024, 2022, 2020, 2018]   # páginas extras por ano-modelo (amplia a faixa de idades)
+    mobiauto:
+      enabled: true
+      paginas: 3                       # 24 anúncios por página
+    chavesnamao:
+      enabled: true
+      max_detalhes: 1500               # páginas de anúncio lidas por execução (lista de "Opcionais")
+  # Modelos fora de linha muito comuns no mercado de usados ("Marca|Modelo")
+  modelos_extra:
+    - Volkswagen|Gol
+    - Volkswagen|Fox
+    - Volkswagen|Voyage
+    - Volkswagen|Up
+    - Volkswagen|Saveiro
+    - Fiat|Palio
+    - Fiat|Uno
+    - Fiat|Siena
+    - Fiat|Grand Siena
+    - Chevrolet|Celta
+    - Chevrolet|Prisma
+    - Chevrolet|Cruze
+    - Chevrolet|Cobalt
+    - Ford|Ka
+    - Ford|EcoSport
+    - Ford|Fiesta
+    - Ford|Focus
+    - Honda|Fit
+    - Renault|Sandero
+    - Renault|Logan
+    - Renault|Duster
+    - Hyundai|ix35
+    - Toyota|Etios
+    - Nissan|March
+    - Mitsubishi|ASX
+    - Peugeot|208
+    - Jeep|Renegade
+
+classificados:
+  # Extrator genérico: lê JSON-LD (schema.org Car/Vehicle/Product/Offer) e __NEXT_DATA__
+  # das páginas de listagem. Webmotors/OLX bloqueiam robôs a partir de datacenters
+  # (HTTP 403); funcionam melhor rodando localmente e respeitando os termos dos sites.
+  enabled: true
+  max_pages_per_site: 5
+  sites:
+    - name: mobiauto          # coberto pela etapa "marketplaces" (coleta por modelo)
+      enabled: false
+      seller_hint: null
+      start_urls: ["https://www.mobiauto.com.br/comprar/carros/{estado}"]
+      page_param: page
+    - name: webmotors
+      enabled: false
+      start_urls: ["https://www.webmotors.com.br/carros/estoque"]
+      page_param: page
+    - name: olx
+      enabled: false
+      start_urls: ["https://www.olx.com.br/autos-e-pecas/carros-vans-e-utilitarios"]
+      page_param: o
+  estados: [sp, rj, mg, pr, rs]
+
+# Anúncios importados manualmente (CSV exportado de qualquer fonte; ver README)
+importacao_csv:
+  enabled: true
+  folder: data/import
+
+# --------------------------------------------------------------------------
+# Tabelas de referência de mercado (além da FIPE)
+# --------------------------------------------------------------------------
+referencias:
+  enabled: true
+  # Cada tabela é lida por um extrator de tabelas HTML genérico: toda linha com
+  # (modelo/versão, ano, preço) vira um preço de referência com o rótulo da fonte.
+  tabelas:
+    - name: quatro_rodas
+      label: Quatro Rodas
+      enabled: true
+      # Artigos/tabelas de preço publicados pela revista (listas de preços 0 km,
+      # "carros mais baratos", comparativos). Descobertos via busca no feed + URLs fixas.
+      discover_feed: https://quatrorodas.abril.com.br/feed/
+      discover_keywords: ["preço", "preços", "tabela", "custa", "mais baratos", "R$"]
+      urls: []
+    - name: kbb_molicar
+      label: KBB / Molicar
+      enabled: false          # kbb.com.br redireciona para molicar.com.br (conteúdo pago/login)
+      urls: []
+    - name: autoesporte_tabela
+      label: Autoesporte
+      enabled: true
+      discover_feed: https://autoesporte.globo.com/rss/autoesporte
+      discover_keywords: ["preço", "preços", "tabela", "custa", "R$"]
+      urls: []
+
+# --------------------------------------------------------------------------
+# Notícias (menções de preço por modelo, lançamentos, reajustes)
+# --------------------------------------------------------------------------
+noticias:
+  enabled: true
+  fetch_articles: true        # baixa o artigo completo para extrair preços por versão
+  max_articles_per_feed: 40
+  feeds:
+    - {name: quatro_rodas, label: Quatro Rodas, url: "https://quatrorodas.abril.com.br/feed/"}
+    - {name: autoesporte, label: Autoesporte, url: "https://autoesporte.globo.com/rss/autoesporte"}
+    - {name: motor1, label: Motor1 Brasil, url: "https://motor1.uol.com.br/rss/news/all/"}
+    - {name: autopapo, label: AutoPapo, url: "https://autopapo.com.br/feed/"}
+    - {name: noticias_automotivas, label: Notícias Automotivas, url: "https://www.noticiasautomotivas.com.br/feed/"}
+
+modelo:
+  max_rows_lp: 12000          # amostra máxima de linhas para o LP (HiGHS)
+  min_positivos: 30            # mínimo de anúncios com o item marcado (não imputado) para estimar seu valor
+  max_idade_anos: 15          # anúncios de carros mais velhos que isso ficam fora (outra geração do modelo)
+  bootstrap: 25               # reamostragens para intervalo de confiança do valor de cada atributo
+  l1_alpha: 0.0               # penalidade L1 (lasso) relativa nos coeficientes
+  min_rows_segment: 150       # mínimo de linhas para rodar LP por carroceria
+  cv_folds: 5
+  train_kinds: [fabricante, concessionaria, revendedor, particular, fipe]
+  weights: {fabricante: 1.0, concessionaria: 1.0, revendedor: 1.0, particular: 1.0, fipe: 1.5}
+  max_listings_export: 15000

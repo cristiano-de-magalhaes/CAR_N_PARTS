@@ -1,0 +1,208 @@
+# Dicionário de atributos (features) usados na extração e nos modelos.
+#
+# kind:    binary  -> 0/1 (presença do item)
+#          numeric -> valor contínuo (derivado em carnparts/dataset.py)
+# sign:    "+" valor do atributo restrito a >= 0 no modelo de programação linear
+#          "-" restrito a <= 0
+#          "free" sem restrição de sinal
+# group:   agrupamento usado nos dashboards
+# patterns: expressões regulares (case-insensitive) buscadas no título, descrição,
+#           nome da versão FIPE e lista de equipamentos dos catálogos.
+#
+# Para adicionar um atributo basta incluir um novo bloco: todo o pipeline
+# (extração, LP, ML e dashboards) passa a considerá-lo automaticamente.
+
+numeric:
+  idade_anos:
+    label: Idade (por ano)
+    group: Uso
+    sign: "-"
+    unit: ano
+  km_10mil:
+    label: Quilometragem (a cada 10 mil km)
+    group: Uso
+    sign: "-"
+    unit: 10 mil km
+  potencia_10cv:
+    label: Potência (a cada 10 cv)
+    group: Mecânica
+    sign: "+"
+    unit: 10 cv
+
+binary:
+  cambio_automatico:
+    label: Câmbio automático
+    group: Mecânica
+    sign: "+"
+    patterns: ['autom[aá]tic', '\baut\b\.?', '\bat\b', '\bcvt\b', '\bdsg\b', 'tiptronic', '\bdct\b', 'dupla embreagem', 's-tronic', 'steptronic', 'powershift']
+  turbo:
+    label: Motor turbo
+    group: Mecânica
+    sign: "+"
+    patterns: ['turbo', '\btsi\b', '\btfsi\b', '\bthp\b', 'ecoboost', '\bt200\b', '\bt270\b', '\btgdi\b', '\b\d\.\dt\b', '\bturbo ?diesel\b']
+  tracao_4x4:
+    label: Tração 4x4 / integral
+    group: Mecânica
+    sign: "+"
+    patterns: ['4x4', '\b4wd\b', '\bawd\b', 'quattro', '4matic', 'xdrive', 'tra[cç][aã]o integral', 'all ?grip', '4motion']
+  ar_condicionado:
+    label: Ar-condicionado
+    group: Conforto
+    sign: "+"
+    patterns: ['ar[- ]condicionado', '\bar[- ]cond', 'climatiza']
+  ar_digital:
+    label: Ar-condicionado digital / dual zone
+    group: Conforto
+    sign: "+"
+    patterns: ['ar[- ]condicionado digital', 'climatiza[cç][aã]o autom', 'climatizador autom', 'ar digital', 'dual ?zone', 'bi-?zona', 'duas zonas']
+  direcao_eletrica:
+    label: Direção elétrica/hidráulica
+    group: Conforto
+    sign: "+"
+    patterns: ['dire[cç][aã]o el[eé]tric', 'dire[cç][aã]o hidr[aá]ulic', 'dire[cç][aã]o eletro', 'dire[cç][aã]o assistida']
+  vidros_eletricos:
+    label: Vidros elétricos
+    group: Conforto
+    sign: "+"
+    patterns: ['vidros? el[eé]tric']
+  travas_eletricas:
+    label: Travas elétricas
+    group: Conforto
+    sign: "+"
+    patterns: ['travas? el[eé]tric', 'trava el[eé]tric', 'trio el[eé]tric']
+  bancos_couro:
+    label: Bancos de couro
+    group: Conforto
+    sign: "+"
+    patterns: ['bancos? (em|de) couro', 'revestimento (em|de) couro', 'couro natural', 'interior em couro']
+  banco_eletrico:
+    label: Banco com ajuste elétrico
+    group: Conforto
+    sign: "+"
+    patterns: ['ajuste el[eé]tric', 'bancos? el[eé]tric', 'regulagem el[eé]tric']
+  teto_solar:
+    label: Teto solar / panorâmico
+    group: Conforto
+    sign: "+"
+    patterns: ['teto solar', 'teto panor[aâ]mic', 'sunroof']
+  partida_sem_chave:
+    label: Partida sem chave / chave presencial
+    group: Conforto
+    sign: "+"
+    patterns: ['partida (por|sem|com) (bot[aã]o|chave)', 'keyless', 'chave presencial', 'acesso sem chave', 'smart ?key', 'start/stop button', 'bot[aã]o de partida']
+  multimidia:
+    label: Central multimídia
+    group: Tecnologia
+    sign: "+"
+    patterns: ['multim[ií]dia', 'central de entretenimento', 'tela (sens[ií]vel ao toque|touch)', 'touchscreen']
+  carplay:
+    label: Apple CarPlay / Android Auto
+    group: Tecnologia
+    sign: "+"
+    patterns: ['carplay', 'android auto', 'espelhamento']
+  painel_digital:
+    label: Painel de instrumentos digital
+    group: Tecnologia
+    sign: "+"
+    patterns: ['painel (de instrumentos )?digital', 'quadro de instrumentos digital', 'cluster digital', 'active info display', 'virtual cockpit']
+  carregador_inducao:
+    label: Carregador por indução
+    group: Tecnologia
+    sign: "+"
+    patterns: ['indu[cç][aã]o', 'wireless charg', 'carregador sem fio']
+  camera_re:
+    label: Câmera de ré / 360°
+    group: Tecnologia
+    sign: "+"
+    patterns: ['c[aâ]mera (de r[eé]|traseira|360)', 'c[aâ]mera de estacionamento']
+  sensor_estacionamento:
+    label: Sensor de estacionamento
+    group: Tecnologia
+    sign: "+"
+    patterns: ['sensor(es)? de (estacionamento|r[eé]|obst[aá]culo)', 'park ?assist']
+  farol_led:
+    label: Faróis de LED
+    group: Tecnologia
+    sign: "+"
+    patterns: ['far[oó](l|is) (full[- ])?led', 'far[oó](l|is) de led', 'full[- ]led', 'led matrix']
+  rodas_liga:
+    label: Rodas de liga leve
+    group: Estilo
+    sign: "+"
+    patterns: ['rodas? de liga', 'liga leve', 'rodas? aro (1[6-9]|2[0-2]) de liga']
+  airbags_laterais:
+    label: Airbags laterais / cortina
+    group: Segurança
+    sign: "+"
+    patterns: ['airbags? (lateral|laterais|de cortina|cortina)', '[4-9] airbags', '\b(6|7|8|9|10) ?airbags']
+  controle_estabilidade:
+    label: Controle de estabilidade/tração
+    group: Segurança
+    sign: "+"
+    patterns: ['controle (eletr[oô]nico )?de (estabilidade|tra[cç][aã]o)', '\besp\b', '\besc\b', '\bvsc\b', '\bvdc\b']
+  piloto_automatico:
+    label: Piloto automático
+    group: Segurança
+    sign: "+"
+    patterns: ['piloto autom[aá]tico', 'controle de (velocidade|cruzeiro)', 'cruise control', 'cruise']
+  adas:
+    label: Pacote ADAS (ACC, frenagem autônoma, faixa)
+    group: Segurança
+    sign: "+"
+    patterns: ['adaptativo', '\bacc\b', 'frenagem (autom[aá]tica|aut[oô]noma|de emerg)', 'assistente de (perman[eê]ncia|faixa)', '\badas\b', 'alerta de colis', 'lane ?keep', 'ponto cego']
+  blindado:
+    label: Blindado
+    group: Outros
+    sign: free
+    patterns: ['blindad', 'blindagem']
+  unico_dono:
+    label: Único dono
+    group: Histórico
+    sign: "+"
+    patterns: ['[uú]nico dono', '1 dono', 'primeiro dono']
+  revisoes_concessionaria:
+    label: Revisões em concessionária
+    group: Histórico
+    sign: "+"
+    patterns: ['revis(õ|o)es (feitas )?(na|em) concession', 'todas as revis', 'revisado na concession', 'manual e chave reserva']
+
+# Variáveis categóricas (one-hot no modelo; a categoria de referência fica de fora)
+categorical:
+  carroceria:
+    label: Carroceria
+    reference: hatch
+    values:
+      hatch: ['hatch', '\b[45]p\b']
+      sedan: ['sed[aã]n', '\bsd\b', 'sedan']
+      suv: ['\bsuv\b', 'utilit[aá]rio esportivo', 'crossover']
+      picape: ['picape', 'pick-?up', '\bcd\b', '\bcs\b', 'cabine (dupla|simples)', '\bce\b']
+      minivan: ['minivan', 'monovolume', '\bvan\b']
+      cupe: ['cup[eê]', 'coupe', 'conversivel', 'convers[ií]vel', 'cabrio', 'roadster']
+  combustivel:
+    label: Combustível
+    reference: flex
+    values:
+      flex: ['flex']
+      gasolina: ['gasolina']
+      diesel: ['diesel']
+      hibrido: ['h[ií]brid', 'hybrid']
+      eletrico: ['el[eé]tric']
+
+  acabamento:
+    label: Nível de acabamento
+    reference: intermediario
+    # No catálogo 0 km o nível é definido pelo tercil de preço da versão dentro do modelo;
+    # nas demais fontes, por palavras-chave do nome da versão.
+    values:
+      topo: ['highline', 'premier', 'platinum', 'limited', 'exclusive', 'touring', 'titanium', '\bltz\b', '\bexl\b',
+             'diamond', 'iconic', 'overland', 'trailhawk', 'blackhawk', '\bxei\b', '\bsrx\b', '\bgts?\b', '\brs\b',
+             'ultimate', 'signature', 'prestige', 'inscription', 'm sport', 'amg', 's-?line', 'r-?line', 'precision',
+             'ranch', 'laramie', 'longhorn', 'wildtrak', 'high ?country', 'black', 'nismo', 'gr-?s', 'gr sport']
+      entrada: ['\bbase\b', '\bsense\b', '\bdrive\b', '\battractive\b', '\bzen\b', '\blife\b', '\bmt\b',
+                '\blt\b', '\bls\b', '\bstd\b', '\bcomfort\b', '\btrend(line)?\b', '\bentry\b', '\bvision\b',
+                '\bactive\b', '\bstyle\b','\bxl\b', '\bcs\b', '\bendurance\b', '\bfreedom\b',
+                '\bmpi\b', '\bs\b', '\bse\b', '\bmeca(nico)?\b', '\bmec\b']
+      intermediario: []
+
+# Restrições adicionais de monotonicidade para o LP: o valor de "a" deve ser >= ao de "b".
+monotone: []

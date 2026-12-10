@@ -1,0 +1,218 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>CAR N PARTS — Preços de Veículos</title>
+  <meta name="description" content="Coleta de preços de veículos novos e usados no Brasil (fabricantes, concessionárias, revendedores, FIPE, Quatro Rodas e notícias), valor estimado de cada atributo por programação linear e machine learning.">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='7' fill='%23257de0'/><path d='M7 19l2.5-6.5A2 2 0 0 1 11.4 11h9.2a2 2 0 0 1 1.9 1.5L25 19v4h-3v-2H10v2H7z' fill='white'/></svg>">
+  <link rel="stylesheet" href="assets/style.css">
+  <script src="https://cdn.jsdelivr.net/npm/echarts@5.5.1/dist/echarts.min.js"></script>
+</head>
+<body>
+<header class="topbar">
+  <div class="topbar-inner">
+    <div class="brand-row">
+      <div class="logo">
+        <svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="7" fill="var(--accent)"/><path d="M7 19l2.5-6.5A2 2 0 0 1 11.4 11h9.2a2 2 0 0 1 1.9 1.5L25 19v4h-3v-2H10v2H7z" fill="#fff"/></svg>
+        <div><h1>CAR N PARTS</h1><span>Quanto vale cada atributo de um carro no Brasil</span></div>
+      </div>
+      <div class="spacer"></div>
+      <div class="meta-line" id="metaLine">carregando…</div>
+      <button class="btn" id="themeBtn" title="Alternar tema claro/escuro" aria-label="Alternar tema">◐</button>
+    </div>
+    <nav class="tabs" role="tablist">
+      <button class="tab" role="tab" data-view="overview" aria-selected="true">Visão geral</button>
+      <button class="tab" role="tab" data-view="features">Valor dos atributos</button>
+      <button class="tab" role="tab" data-view="compare">Cobrado × estimado</button>
+      <button class="tab" role="tab" data-view="explorer">Explorador de veículo</button>
+      <button class="tab" role="tab" data-view="deals">Oportunidades</button>
+      <button class="tab" role="tab" data-view="depreciation">Depreciação</button>
+      <button class="tab" role="tab" data-view="news">Notícias</button>
+      <button class="tab" role="tab" data-view="method">Metodologia</button>
+    </nav>
+  </div>
+</header>
+
+<main>
+  <div id="dataBanner" class="banner" hidden>
+    <svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path d="M10 2 1 18h18L10 2zm0 5 .9 6h-1.8L10 7zm0 9.2a1.1 1.1 0 1 1 0-2.2 1.1 1.1 0 0 1 0 2.2z"/></svg>
+    <div><b>Base sem anúncios.</b> <span id="dataText"></span></div>
+  </div>
+
+  <!-- ===================================================== VISÃO GERAL -->
+  <section class="view active" id="view-overview">
+    <div class="kpis" id="kpis"></div>
+    <div class="grid g-2-1">
+      <div class="card">
+        <div class="card-head"><div class="t"><h3>Quanto cada fonte cobra acima ou abaixo do valor estimado</h3>
+          <p>Distribuição de (preço ÷ valor estimado pelo modelo − 1). Caixa = 50% centrais, traço = mediana, hastes = P5–P95. À direita do zero: acima do estimado.</p></div></div>
+        <div class="chart" id="chOverviewBox"></div>
+      </div>
+      <div class="card">
+        <div class="card-head"><div class="t"><h3>Composição da base</h3><p>Observações de preço por tipo de fonte</p></div></div>
+        <div class="chart" id="chOverviewMix"></div>
+      </div>
+    </div>
+    <div class="grid g2" style="margin-top:16px">
+      <div class="card">
+        <div class="card-head"><div class="t"><h3>Atributos que mais valem (modelo LP, R$)</h3><p>Top 10 equipamentos/características pelo valor mediano estimado — veja a aba “Valor dos atributos”.</p></div></div>
+        <div class="chart" id="chOverviewTop"></div>
+      </div>
+      <div class="card">
+        <div class="card-head"><div class="t"><h3>Precisão do modelo (validação cruzada)</h3><p>Erro em dados que o modelo não viu no treino</p></div></div>
+        <div id="metricsTable"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================================================== ATRIBUTOS -->
+  <section class="view" id="view-features">
+    <div class="filters">
+      <label>Modelo
+        <span class="seg" id="featModel">
+          <button data-v="lp_abs" aria-pressed="true">LP — valor em R$</button>
+          <button data-v="lp_log">LP — efeito %</button>
+          <button data-v="gbm">Machine learning</button>
+          <button data-v="both">LP × ML</button>
+        </span></label>
+      <label>Segmento (carroceria)<select id="featSegment"></select></label>
+      <label>Grupo<select id="featGroup"></select></label>
+    </div>
+    <div class="grid g-2-1">
+      <div class="card">
+        <div class="card-head"><div class="t"><h3 id="featTitle">Valor estimado de cada atributo</h3><p id="featSub"></p></div>
+          <button class="btn" id="featTableBtn">Ver tabela</button></div>
+        <div class="chart tall" id="chFeatures"></div>
+        <div id="featTable" hidden></div>
+      </div>
+      <div class="card">
+        <div class="card-head"><div class="t"><h3>Mesmo atributo, segmentos diferentes</h3><p>Valor (LP, R$) por carroceria para o atributo selecionado. Clique numa barra ao lado para trocar.</p></div></div>
+        <div class="filters"><select id="featPick"></select></div>
+        <div class="chart" id="chFeatSeg"></div>
+        <div class="legend-note" id="featPrev"></div>
+      </div>
+    </div>
+    <div class="card" style="margin-top:16px">
+      <div class="card-head"><div class="t"><h3>Prêmio de marca, carroceria, combustível e acabamento</h3><p>Diferença estimada em relação à categoria de referência (mesmo conjunto de atributos). Barras à direita: vale mais que a referência.</p></div></div>
+      <div class="chart tall" id="chCategorical"></div>
+    </div>
+  </section>
+
+  <!-- ===================================================== COBRADO x ESTIMADO -->
+  <section class="view" id="view-compare">
+    <div class="filters" id="cmpFilters">
+      <label>Marca<select id="cmpBrand"></select></label>
+      <label>Carroceria<select id="cmpBody"></select></label>
+      <label>Fontes no gráfico<span class="chips" id="cmpKinds"></span></label>
+    </div>
+    <div class="grid g2">
+      <div class="card">
+        <div class="card-head"><div class="t"><h3>Preço cobrado × valor estimado</h3><p>Vertical: preço cobrado · horizontal: valor estimado (escala log). Na diagonal, o preço é igual ao estimado; as linhas tracejadas marcam ±10%. Clique num ponto para decompor o preço.</p></div></div>
+        <div class="chart tall" id="chScatter"></div>
+      </div>
+      <div class="card">
+        <div class="card-head"><div class="t"><h3>Desvio mediano por marca e tipo de fonte</h3><p>Azul: abaixo do estimado · vermelho: acima. Número = desvio mediano; células com menos de 3 observações ficam vazias.</p></div></div>
+        <div class="chart tall" id="chHeat"></div>
+      </div>
+    </div>
+    <div class="card" style="margin-top:16px">
+      <div class="card-head"><div class="t"><h3>Modelo a modelo: fabricante, concessionária, revenda, particular, FIPE e referências</h3>
+        <p>Desvio mediano de cada fonte em relação ao valor estimado do mesmo veículo. Formas e cores identificam a fonte.</p></div>
+        <label class="small muted">Ordenar por <select id="dumbSort"><option value="n">nº de observações</option><option value="spread">maior divergência</option><option value="name">nome</option></select></label></div>
+      <div class="chart tall" id="chDumbbell"></div>
+    </div>
+  </section>
+
+  <!-- ===================================================== EXPLORADOR -->
+  <section class="view" id="view-explorer">
+    <div class="filters">
+      <label>Marca<select id="exBrand"></select></label>
+      <label>Modelo<select id="exModel"></select></label>
+      <label>Observação (versão · ano · fonte)<select id="exObs" style="min-width:280px"></select></label>
+    </div>
+    <div class="grid g-2-1">
+      <div class="card">
+        <div class="card-head"><div class="t"><h3>De onde vem o valor: decomposição atributo a atributo</h3><p>Modelo LP aditivo (R$) do segmento: base + marca + características + equipamentos − uso = valor do LP. Marcadores comparam com preço pedido, estimativa final (LP+ML) e FIPE.</p></div></div>
+        <div id="exHead"></div>
+        <div class="chart tall" id="chWaterfall"></div>
+      </div>
+      <div class="card">
+        <div class="card-head"><div class="t"><h3>Todas as observações deste modelo</h3><p>Preço × idade; cor/forma = fonte. Clique num ponto para decompor.</p></div></div>
+        <div class="chart" id="chModelObs"></div>
+        <div id="exTable"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================================================== OPORTUNIDADES -->
+  <section class="view" id="view-deals">
+    <div class="filters">
+      <label>Marca<select id="dlBrand"></select></label>
+      <label>Carroceria<select id="dlBody"></select></label>
+      <label>Vendedor<select id="dlKind"></select></label>
+      <label>Preço máx. (R$)<input type="number" id="dlMax" step="5000" placeholder="sem limite"></label>
+      <label>Ano mín.<input type="number" id="dlYear" step="1" placeholder="qualquer"></label>
+      <label>Buscar<input type="search" id="dlSearch" placeholder="modelo, versão…"></label>
+    </div>
+    <div class="card">
+      <div class="card-head"><div class="t"><h3>Anúncios mais abaixo do valor estimado</h3><p>“Abaixo da faixa” = preço menor que o P10 do modelo de ML. Desconfie de preços muito baixos: podem indicar sinistro, leilão ou anúncio falso.</p></div><span class="muted small" id="dlCount"></span></div>
+      <div id="dlTable"></div>
+    </div>
+  </section>
+
+  <!-- ===================================================== DEPRECIAÇÃO -->
+  <section class="view" id="view-depreciation">
+    <div class="filters">
+      <label>Agrupar por<span class="seg" id="depGroup"><button data-v="brand" aria-pressed="true">Marca</button><button data-v="body">Carroceria</button></span></label>
+      <label>Séries (até 8)<span class="chips" id="depChips"></span></label>
+    </div>
+    <div class="grid g2">
+      <div class="card">
+        <div class="card-head"><div class="t"><h3>Retenção de valor pela Tabela FIPE</h3><p>Preço FIPE ÷ preço do mesmo código FIPE 0 km/ano corrente, mediana por idade.</p></div></div>
+        <div class="chart tall" id="chDep"></div>
+      </div>
+      <div class="card">
+        <div class="card-head"><div class="t"><h3>Anúncios × estimativa ao longo da idade</h3><p>Desvio mediano (preço pedido ÷ estimado − 1) por tipo de vendedor e idade do veículo.</p></div></div>
+        <div class="chart tall" id="chDevAge"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================================================== NOTÍCIAS -->
+  <section class="view" id="view-news">
+    <div class="grid g-2-1">
+      <div class="card">
+        <div class="card-head"><div class="t"><h3>Preços citados em notícias × valor estimado</h3><p>Vertical: preço citado · horizontal: valor estimado. Cada menção “Modelo … R$ X” encontrada em reportagens (Quatro Rodas, Autoesporte, Motor1, AutoPapo, Notícias Automotivas).</p></div></div>
+        <div class="chart" id="chNews"></div>
+      </div>
+      <div class="card">
+        <div class="card-head"><div class="t"><h3>Referências de mercado</h3><p>Tabelas e listas de preço publicadas por revistas e portais.</p></div></div>
+        <div id="refTable"></div>
+      </div>
+    </div>
+    <div class="card" style="margin-top:16px">
+      <div class="card-head"><div class="t"><h3>Últimas notícias coletadas</h3></div></div>
+      <div class="news-list" id="newsList"></div>
+    </div>
+  </section>
+
+  <!-- ===================================================== METODOLOGIA -->
+  <section class="view" id="view-method">
+    <div class="grid g-2-1">
+      <div class="card prose" id="methodText"></div>
+      <div class="card">
+        <div class="card-head"><div class="t"><h3>Status das fontes (última execução)</h3></div></div>
+        <div id="runsTable"></div>
+      </div>
+    </div>
+  </section>
+</main>
+<footer>
+  Projeto de pesquisa. Preços de anúncios são valores pedidos, não de transação. Valores de atributos são estimativas estatísticas
+  (não substituem avaliação profissional). Dados: Tabela FIPE (veiculos.fipe.org.br), catálogos 0 km, anúncios e veículos de imprensa citados.
+  <span id="footGen"></span>
+</footer>
+<script src="assets/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,58 @@
+# Normalização de marcas: nome canônico -> apelidos encontrados nas fontes
+brands:
+  Audi: [audi]
+  BMW: [bmw]
+  BYD: [byd]
+  Caoa Chery: [caoa chery, chery, caoa-chery, caoa chery/chery]
+  Chevrolet: [chevrolet, gm, gm - chevrolet, gm-chevrolet]
+  Citroën: [citroen, citroën]
+  Fiat: [fiat]
+  Ford: [ford]
+  GWM: [gwm, great wall]
+  Honda: [honda]
+  Hyundai: [hyundai, caoa hyundai]
+  JAC: [jac, jac motors]
+  Jeep: [jeep]
+  Kia: [kia, kia motors]
+  Land Rover: [land rover, land-rover, landrover]
+  Mercedes-Benz: [mercedes-benz, mercedes, m.benz, mercedes benz]
+  Mini: [mini]
+  Mitsubishi: [mitsubishi]
+  Nissan: [nissan]
+  Peugeot: [peugeot]
+  Porsche: [porsche]
+  RAM: [ram]
+  Renault: [renault]
+  Subaru: [subaru]
+  Suzuki: [suzuki]
+  Toyota: [toyota]
+  Volkswagen: [volkswagen, vw, vw - volkswagen, vw-volkswagen, vw - volkswagen]
+  Volvo: [volvo]
+
+premium: [Audi, BMW, Mercedes-Benz, Volvo, Land Rover, Porsche, Mini]
+
+# Carroceria por modelo (minúsculo). Usado quando a fonte não informa a carroceria.
+carroceria:
+  hatch: [onix, polo, argo, mobi, hb20, kwid, 208, c3, yaris, gol, up, fox, sandero, uno, palio,
+          ka, fiesta, march, golf, etios, i30, celta, prisma hatch, picanto, dolphin, dolphin mini,
+          ora 03, 118i, a3 sportback, classe a, 320i hatch, punto, bravo, agile, clio, tiida, swift,
+          fit, city hatchback, mini, cooper, seagull, kicks hatch]
+  sedan: [onix plus, virtus, cronos, hb20s, versa, city, civic, corolla, jetta, sentra, logan,
+          voyage, prisma, cobalt, cruze, yaris sedan, grand siena, siena, fiesta sedan, ka sedan,
+          accord, camry, passat, a4, a3 sedan, 320i, classe c, 330e, seal, king, etios sedan,
+          fusion, focus sedan, linea, elantra, azera, s60, a5, a6]
+  suv: [tracker, t-cross, nivus, taos, tiguan, creta, compass, renegade, commander, kicks, hr-v,
+        zr-v, cr-v, corolla cross, rav4, sw4, pulse, fastback, 2008, 3008, 5008, c4 cactus, aircross,
+        basalt, duster, kardian, captur, koleos, tiggo 2, tiggo 3, tiggo 5x, tiggo 7, tiggo 8,
+        haval h6, haval, h6, jolion, song plus, song pro, yuan plus, yuan pro, tan, equinox, trailblazer,
+        ecosport, territory, bronco, bronco sport, outlander, eclipse cross, pajero, asx,
+        sportage, seltos, sorento, stonic, tucson, santa fe, x1, x3, x4, x5, x6, gla, glb, glc, gle,
+        q3, q5, q7, q8, xc40, xc60, xc90, ex30, ec40, discovery, discovery sport, evoque,
+        range rover, defender, velar, wrangler, grand cherokee, kona, ix35, avenger, captiva,
+        tera, id.4, macan, cayenne, c3 aircross, mustang mach-e, ix, e-tron, tank, ora]
+  picape: [strada, toro, saveiro, montana, s10, hilux, ranger, amarok, frontier, l200, triton,
+           maverick, rampage, ram 1500, ram 2500, ram 3500, 1500, 2500, 3500, oroch, f-150, titano,
+           poer, shark, silverado, gladiator, d-max, master, hoggar, courier, f-250]
+  minivan: [spin, livina, doblo, zafira, meriva, carnival, sharan, partner, berlingo, kangoo,
+            fiorino, expert, jumpy, ducato, sprinter]
+  cupe: [mustang, camaro, 911, 718, z4, tt, slk, amg gt, gr86, brz, 124 spider, miata, mx-5]

@@ -1,0 +1,95 @@
+# Coleta semanal + modelos + publicação no GitHub Pages.
+#
+# * push na main            -> só publica o site (pasta docs/)
+# * agendamento / manual    -> coleta, roda os modelos, commita data/ e docs/data/ e publica
+#
+# Configure em Settings -> Pages -> Source: "GitHub Actions".
+# Segredos opcionais (Settings -> Secrets and variables -> Actions):
+#   MELI_ACCESS_TOKEN  ou  MELI_CLIENT_ID + MELI_CLIENT_SECRET + MELI_REFRESH_TOKEN   (API do Mercado Livre)
+#   FIPE_PARALLELUM_TOKEN                                                             (backend alternativo da FIPE)
+# Variável opcional: CARNPARTS_CONTACT (URL/e-mail de contato enviado no User-Agent do robô)
+name: Coleta, modelo e site
+
+on:
+  push:
+    branches: [main]
+  schedule:
+    - cron: "0 9 * * 1"        # segundas, 06h (Brasília)
+  workflow_dispatch:
+    inputs:
+      etapas:
+        description: "Etapas da coleta separadas por vírgula (vazio = todas). Ex.: fipe,noticias"
+        required: false
+        default: ""
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: site
+  cancel-in-progress: false
+
+jobs:
+  atualizar:
+    if: github.event_name != 'push'
+    runs-on: ubuntu-latest
+    timeout-minutes: 330
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - run: pip install -r requirements.txt
+
+      - name: Cache HTTP (evita baixar de novo o que não mudou)
+        uses: actions/cache@v4
+        with:
+          path: data/cache
+          key: http-cache-${{ github.run_id }}
+          restore-keys: http-cache-
+
+      - name: Coleta
+        env:
+          MELI_ACCESS_TOKEN: ${{ secrets.MELI_ACCESS_TOKEN }}
+          MELI_CLIENT_ID: ${{ secrets.MELI_CLIENT_ID }}
+          MELI_CLIENT_SECRET: ${{ secrets.MELI_CLIENT_SECRET }}
+          MELI_REFRESH_TOKEN: ${{ secrets.MELI_REFRESH_TOKEN }}
+          FIPE_PARALLELUM_TOKEN: ${{ secrets.FIPE_PARALLELUM_TOKEN }}
+          CARNPARTS_CONTACT: ${{ vars.CARNPARTS_CONTACT }}
+          ETAPAS: ${{ inputs.etapas }}
+        run: |
+          if [ -n "$ETAPAS" ]; then python -m carnparts collect --only "$ETAPAS"; else python -m carnparts collect; fi
+
+      - name: Modelos e exportação para o site
+        run: python -m carnparts build
+
+      - name: Commit dos dados
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/carnparts.sqlite docs/data
+          git commit -m "dados: atualização automática $(date -u +%Y-%m-%d)" || echo "sem mudanças"
+          git push
+
+  publicar:
+    needs: atualizar
+    if: always() && (needs.atualizar.result == 'success' || needs.atualizar.result == 'skipped')
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref }}   # pega o commit de dados recém-criado
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: docs
+      - id: deploy
+        uses: actions/deploy-pages@v4
